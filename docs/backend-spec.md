@@ -137,7 +137,7 @@ A service is `degrading` when either rule holds:
 | Error rate | current ≥ 1.5 × previous | at least +0.5 percentage points |
 | Avg daily p95 | current ≥ 1.5 × previous | at least +100 ms |
 
-Measured on the dataset, search has an error rate ratio of 3.21 and a p95 ratio of 3.29. Every other service falls between 0.90 and 1.05.
+Measured on the dataset, search has an error rate ratio of 3.21 and a p95 ratio of 3.29. Every other service falls between 0.898 and 1.052.
 
 ```ts
 type Alert = { service: string; region: string; reasons: string[]; current: Kpis; previous: Kpis }
