@@ -25,6 +25,7 @@ describe('GET /api/dashboard', () => {
   it('returns the last 7 days of all services by default', async () => {
     const res = await request(app).get('/api/dashboard')
     expect(res.status).toBe(200)
+    expect(res.body.dataRange).toEqual({ from: '2026-10-01', to: '2026-10-30' })
     expect(res.body.range).toEqual({ from: '2026-10-24', to: '2026-10-30' })
     expect(res.body.previousRange).toEqual({ from: '2026-10-17', to: '2026-10-23' })
     expect(res.body.services).toHaveLength(8)

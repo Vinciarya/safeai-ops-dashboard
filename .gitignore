@@ -46,3 +46,7 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Locally installed agent skills
+.agents/
+skills-lock.json

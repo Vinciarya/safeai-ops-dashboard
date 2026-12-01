@@ -56,6 +56,7 @@ export type DateRange = {
 }
 
 export type DashboardResponse = {
+  dataRange: DateRange
   range: DateRange
   previousRange: DateRange | null
   services: ServiceRef[]
