@@ -231,10 +231,6 @@
   transition: opacity var(--duration-fast) var(--ease-smooth-out);
 }
 
-.motion-row {
-  transition: background-color var(--duration-quick) var(--ease-out);
-}
-
 .motion-nudge svg {
   transition: transform var(--duration-quick) var(--ease-smooth-out);
 }
@@ -250,6 +246,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-refreshing, .is-settled, .motion-row, .motion-nudge svg, .motion-press { transition: none !important; }
+  .is-refreshing, .is-settled, .motion-nudge svg, .motion-press { transition: none !important; }
   .motion-nudge:hover svg, .motion-press:active { transform: none; }
 }

@@ -7,8 +7,6 @@ import { SlidingTabs } from './motion/SlidingTabs'
 
 const METRIC_TABS = METRIC_KEYS.map((key) => ({ value: key, label: METRICS[key].label.replace('Avg daily ', '') }))
 
-const CHART_MOTION: { duration: number; easing: 'ease-out' } = { duration: 250, easing: 'ease-out' }
-
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function TrendPanel({ rows, degrading }: { rows: UsageRow[]; degrading: Set<string> }) {
@@ -86,8 +84,8 @@ export function TrendPanel({ rows, degrading }: { rows: UsageRow[]; degrading: S
                 dot={single ? { r: 3 } : false}
                 activeDot={{ r: 4 }}
                 isAnimationActive={!reducedMotion()}
-                animationDuration={CHART_MOTION.duration}
-                animationEasing={CHART_MOTION.easing}
+                animationDuration={250}
+                animationEasing="ease-out"
               />
             ))}
           </LineChart>

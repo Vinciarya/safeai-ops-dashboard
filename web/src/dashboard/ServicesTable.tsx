@@ -55,7 +55,7 @@ export function ServicesTable({
       </header>
       <Table>
         <TableHeader>
-          <TableRow className="text-ink-tertiary hover:bg-transparent [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
+          <TableRow className="hover:bg-transparent [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
             <TableHead className="pl-5">Service</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="hidden text-right md:table-cell">Requests</TableHead>
@@ -71,7 +71,7 @@ export function ServicesTable({
               key={s.service}
               tabIndex={0}
               aria-selected={focused === s.service}
-              className={cn('motion-row h-16 cursor-pointer', focused === s.service && 'bg-muted/60')}
+              className={cn('h-16 cursor-pointer', focused === s.service && 'bg-muted/60')}
               onClick={() => onPick(s.service)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {

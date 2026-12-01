@@ -44,16 +44,19 @@ export const METRICS: Record<MetricKey, Metric> = {
 
 export const METRIC_KEYS: MetricKey[] = ['errorRate', 'p95Ms', 'requests', 'costUsd']
 
+export type Direction = 'up' | 'down' | 'none'
+
 export function compare({ key, now, before }: { key: MetricKey; now: number | null; before: number | null }): {
   verdict: Verdict
+  direction: Direction
   text: string
 } {
-  if (now === null || before === null) return { verdict: 'none', text: 'No earlier period' }
+  if (now === null || before === null) return { verdict: 'none', direction: 'none', text: 'No earlier period' }
   const metric = METRICS[key]
-  if (metric.isFlat(now, before)) return { verdict: 'flat', text: 'No change' }
+  if (metric.isFlat(now, before)) return { verdict: 'flat', direction: 'none', text: 'No change' }
   const up = now > before
   const verdict: Verdict = metric.higherIsWorse ? (up ? 'worse' : 'better') : 'flat'
-  return { verdict, text: metric.formatDelta(now, before) }
+  return { verdict, direction: up ? 'up' : 'down', text: metric.formatDelta(now, before) }
 }
 
 export function rowValue(key: MetricKey, row: UsageRow): number | null {

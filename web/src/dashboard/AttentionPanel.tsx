@@ -37,7 +37,7 @@ export function AttentionPanel({
     return (
       <section className="bg-card flex items-center gap-3 rounded-card border px-5 py-4">
         <CheckCircle2 className="text-success size-5" aria-hidden />
-        <p className="text-base">All 8 services are within their normal range for the last 7 days.</p>
+        <p className="text-base">Every service is within its normal range for the last 7 days.</p>
       </section>
     )
   }
