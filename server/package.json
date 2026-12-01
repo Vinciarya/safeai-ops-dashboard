@@ -6,7 +6,8 @@
     "start": "tsx src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint src"
+    "lint": "oxlint src bench",
+    "bench": "tsx bench/kpis.ts"
   },
   "type": "module",
   "private": true,
