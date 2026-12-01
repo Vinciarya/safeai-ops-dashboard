@@ -1,0 +1,30 @@
+import type { Comparison, UsageRow } from '../../../server/src/types.ts'
+import { Change } from './Change'
+import { dailyKpis, METRIC_KEYS, METRICS } from './metrics'
+import { Sparkline } from './Sparkline'
+
+export function KpiStrip({ kpis, rows }: { kpis: Comparison; rows: UsageRow[] }) {
+  const days = dailyKpis(rows)
+  return (
+    <section
+      aria-label="Key numbers"
+      className="bg-border grid gap-px overflow-hidden rounded-xl border sm:grid-cols-2 lg:grid-cols-4"
+    >
+      {METRIC_KEYS.map((key) => {
+        const metric = METRICS[key]
+        const now = kpis.current[key]
+        const before = kpis.previous?.[key] ?? null
+        return (
+          <div key={key} className="bg-card flex flex-col gap-3 p-5">
+            <p className="text-muted-foreground text-sm">{metric.label}</p>
+            <div className="flex items-end justify-between gap-3">
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">{now === null ? 'n/a' : metric.format(now)}</p>
+              <Sparkline values={days.map((day) => day.kpis[key])} label={`${metric.label} per day`} />
+            </div>
+            <Change metric={key} now={now} before={before} />
+          </div>
+        )
+      })}
+    </section>
+  )
+}

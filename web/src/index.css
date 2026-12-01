@@ -130,10 +130,12 @@
 }
 :root {
     --series-emphasis: #2a78d6;
-    --series-context: #c3c2b7;
+    --series-context: #d6d4cd;
+    --series-context-strong: #8a8880;
 }
 
 .dark {
     --series-emphasis: #3987e5;
-    --series-context: #52514e;
+    --series-context: #3f3e3b;
+    --series-context-strong: #8f8d86;
 }
