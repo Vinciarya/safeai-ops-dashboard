@@ -19,6 +19,8 @@ const DEFAULT_RANGE_DAYS = 7
 
 const CACHE_CONTROL = 'public, max-age=60'
 
+const BROTLI_QUALITY = 4
+
 function withEtag(bytes: Buffer): Encoded {
   return { bytes, etag: `"${createHash('sha256').update(bytes).digest('base64url')}"` }
 }
@@ -27,7 +29,7 @@ function encodeBody(value: unknown): CachedBody {
   const identity = Buffer.from(JSON.stringify(value))
   return {
     identity: withEtag(identity),
-    brotli: withEtag(brotliCompressSync(identity, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } })),
+    brotli: withEtag(brotliCompressSync(identity, { params: { [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY } })),
   }
 }
 

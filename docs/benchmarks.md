@@ -1,12 +1,62 @@
 # Benchmarks
 
-Baseline for `GET /api/dashboard` before any response cache, measured on 2026-12-02.
+Measurements for `GET /api/dashboard`, taken on 2026-12-02.
 
 ## Verdict
 
-- The endpoint serves a median of 2,414 requests per second at 50 connections. One CPU core limits it.
-- Running totals compute KPIs 4.0 times faster than a plain row scan. The spec estimated 30 times. Our own code uses 12% of the server's CPU, so this speedup moves the end-to-end number by at most about 12%.
-- Express on this machine tops out near 5,000 requests per second for an empty response. A cache can make the dashboard at most about 2 times faster, not 100 times.
+- The response cache halves the server CPU each request costs: a median of 734 µs before and 376 µs after. The baseline load test put the endpoint at a median of 2,414 requests per second at 50 connections, bound by one CPU core.
+- Running totals compute KPIs 4.0 times faster than a plain row scan. The spec estimated 30 times.
+- Brotli cuts each default response from 12,212 to 2,797 bytes on the wire.
+- The cache holds 24 MB with all 4,185 keys filled.
+- Express on this machine tops out near 5,000 requests per second for an empty response. The data does not support a 100 times speedup with Express in front.
+
+## Response cache, before and after
+
+The old side is commit `36c42d8` with no cache. The new side is commit `492accd` with the cache. Both ran at the same time on ports 3001 and 3000 with `NODE_ENV=production`, and the runs alternate old, new, old, new.
+
+### Server CPU per request
+
+Server process CPU time divided by requests served, over 6-second runs with `autocannon -c 50`. Machine load was 70% from other apps, so this measure is steadier than requests per second.
+
+| Side | Median, µs per request | Range | Runs |
+|---|---|---|---|
+| Old, no cache | 734 | 601 to 903 | 5 |
+| New, cache | 376 | 333 to 476 | 4. One run lost its autocannon output. |
+
+The ranges do not overlap. Errors and non-2xx responses were 0 on every run.
+
+### Throughput by scenario
+
+`server/bench/load.sh` runs 5 alternating runs per side and scenario. The absolute numbers are lower than the baseline below because the machine was busier, so compare sides, not runs.
+
+| Scenario | Old requests per second, median | New requests per second, median | Bytes per response, old to new | Status codes |
+|---|---|---|---|---|
+| Plain JSON | 1,127 | 2,340 | 12,212 to 12,279 | all 200 |
+| `Accept-Encoding: br` | 1,139 | 2,228 | 12,212 to 2,797 | all 200 |
+| Reload with `If-None-Match` | 1,288 | 2,023 | 820 to 887 | all 304 |
+
+### Why 2 times and not the 1.5 times predicted
+
+The baseline profile counted native `JSON.stringify` work, string to UTF-8 conversion and garbage collection under "Node runtime". The cache removes those too, so the 35% share of CPU the prediction used was too low. The result is still under the ceiling: the health endpoint costs about 200 µs per request, and the cached dashboard costs 376 µs.
+
+### Memory
+
+| Measure | Value |
+|---|---|
+| Bytes held with all 4,185 keys filled | 19.4 MB JSON and 4.6 MB brotli, 24 MB in total |
+| Process working set after filling every key | grew 98 MB, which includes garbage the runtime had not collected |
+
+### Brotli quality
+
+| Quality | Compress time per new key | Brotli bytes for all keys | Ratio |
+|---|---|---|---|
+| 11 | 13.98 ms | 3.8 MB | 5.1 |
+| 5 | 2.40 ms | 4.3 MB | 4.5 |
+| 4 | 0.42 ms | 4.6 MB | 4.2 |
+
+The cache uses quality 4. The first request for a key costs 0.42 ms of compression instead of 14 ms, and the output is 21% larger.
+
+## Baseline before the cache
 
 ## Machine
 
@@ -60,15 +110,14 @@ Command: `pnpm --filter server bench`. Each run times all 4,185 possible queries
 - **Correctness.** Running totals matched the plain scan on all 4,185 queries, and both sides produced the same checksum.
 - **Why 4 times and not 30 times.** This is inferred, not profiled. Running totals still parse two dates and build result objects on each call. Those fixed costs outweigh the eight subtractions.
 
-## What this means for the cache step
-
-The cache would skip our code, `JSON.stringify`, ETag hashing and zod for repeat queries. Those are about 35% of the CPU. Removing 35% allows at most 1 / 0.65, about 1.5 times more requests per second. The health endpoint, at about 2 times the dashboard, is the practical ceiling while Express handles the sockets.
-
 ## Rerun
 
 ```text
 pnpm --filter server bench
 NODE_ENV=production pnpm --filter server start
 pnpm dlx autocannon@8 -c 50 -d 8 http://localhost:3000/api/dashboard
+OLD_URL=http://localhost:3001 NEW_URL=http://localhost:3000 bash server/bench/load.sh
 pnpm test:api
 ```
+
+For `load.sh`, start a second server from the commit you want to compare against with `PORT=3001`.

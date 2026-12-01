@@ -224,7 +224,7 @@ Here `n` is 241 input rows, `S` is 8 services, `D` is 30 days, and `m` is the ro
 | 3 | Browser computes KPIs from running totals it downloads once | Filter click from about 1–5 ms to about 0.01 ms, about 100–500× | Only if measurement shows a visible gain. Needs a shared core module. |
 | 3 | Faster HTTP server, such as Fastify or uWebSockets.js | Requests per second up about 3–10× | No. uWebSockets.js installs from GitHub, not npm, and replaces Express. It goes in the README as a scale-up note. |
 
-The speedups in this table are estimates. The README reports measured numbers only.
+The speedups in this table are estimates written before measuring. [benchmarks.md](benchmarks.md) has the measured results. Running totals came out 4.0 times faster, not 30. The cache halved server CPU per request, from 734 µs to 376 µs, and holds 24 MB. Every other service's alert ratio falls between 0.898 and 1.052, not 0.90 and 1.05.
 
 ### Measurement method
 
