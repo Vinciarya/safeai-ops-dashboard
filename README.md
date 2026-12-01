@@ -113,9 +113,21 @@ A bad query gets a `400` that names the parameter, for example `{"param": "to", 
 
 **Replace the fixed 1.5× threshold with a per-service baseline that knows the day of the week.** Today a service that degrades slowly over three weeks never crosses 1.5× in any single week, and a service with very low traffic can cross it by noise. A rolling baseline per weekday would catch the first and ignore the second.
 
-Smaller follow-ups:
+Next on the list:
 
+**CI**
+- Add a GitHub Actions workflow that runs `pnpm typecheck`, `pnpm lint`, `pnpm test` and the Postman collection against a started server on every pull request. Today those checks only run on my machine.
+- Fail the build if the JavaScript bundle grows past a set size.
+
+**UI**
+- Add component tests with Testing Library for the filters, the URL state and the alert card. The page has no automated tests yet, only browser checks.
+- Ship a light theme. The Linear spec is dark only, but an ops page is often read in daylight.
+- Let the alert say when the problem started. For search, the climb begins around Oct 21.
+- Keyboard shortcuts for the filters, and a screen reader pass on the charts.
+
+**Optimization**
 - Load the chart and calendar on demand. The JavaScript bundle is 858 KB, 267 KB gzipped.
+- Precompute every response at startup instead of on first request. There are only 4,185 possible queries, and this removes the slow first hit.
 - Validate data when it arrives, so a bad row is rejected at the source instead of cleaned at startup.
 
 ## Where I stopped
