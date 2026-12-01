@@ -31,11 +31,11 @@ That one command installs dependencies, builds the page and serves the page and 
 
 Read top to bottom, it answers three questions in order.
 
-1. **Is anything getting worse?** A card for each degrading service with its numbers before and after. Today that is `search`: error rate **0.84% → 2.70%** (3.2×) and avg p95 **336 → 1,105 ms** (3.3×) over the last 7 days. Every other service moved less than 11%.
-2. **How is the whole fleet doing?** Error rate, avg daily p95, requests and cost for the selected period, each against the period just before it, each with a daily sparkline.
-3. **Which service, and since when?** A daily trend chart with the degrading service highlighted, and a table of every service, worst first.
+1. **Is anything getting worse?** The Fleet health gauge shows healthy services out of eight, with the degrading service named beside it, and a chip at the top says which service is degrading. Today that is `search`: error rate **0.84% → 2.70%** (3.2×) and avg p95 **336 → 1,105 ms** (3.3×) over the last 7 days. Every other service moved less than 11%.
+2. **How is the whole fleet doing?** Four tiles for error rate, avg daily p95, healthy services and cost, each against the period just before it, each with a small daily chart.
+3. **Which service, and since when?** A daily traffic chart you can read day by day, a heatmap of error rate by service and day, and a breakdown of where requests go.
 
-Filter by service, by 7, 14 or 30 days, or by any date range on the calendar. Search the table by service or region. Click a row to focus the page on that service. Every filter lives in the URL, so a view can be shared.
+Switch between 7, 14 and 30 days. The **Services** view lists every service with a status filter and a search box, and each row opens a side sheet with its numbers day by day. **Data fixes** lists what the API changed. **Export** downloads the selected period as CSV. Filters live in the URL, so a view can be shared.
 
 ## What was wrong with the data
 
@@ -75,7 +75,7 @@ server/src/summary.ts    running totals per service, so any date range costs one
 server/src/app.ts        GET /api/dashboard?service&from&to
         │                validate the query, cache the encoded response, send JSON
         ▼
-web/src/dashboard/       React page: one request per filter change
+web/src/app/             React page: one request per filter change
 ```
 
 The cleaning and the math are plain functions with no web framework in them, so the tests call them directly. Express is a thin layer on top.
@@ -106,8 +106,8 @@ A bad query gets a `400` that names the parameter, for example `{"param": "to", 
 - **One endpoint, not four.** The page always needs everything for one filter, so one request keeps the cards, chart and table in step.
 - **Empty over invented.** Missing p95 and the negative cost stay empty instead of being guessed.
 - **One correction written down, not a clever matcher.** The relabeled row is a single entry in a table with its reason next to it. A generic check still flags any other conflicting rows.
-- **Dark only.** The page follows the Linear design system, which defines a dark canvas.
-- **Motion with a purpose.** Tabs slide, changed digits cross-fade and a refresh dims the old data only if it takes longer than 80 ms. All of it turns off with the system's reduced-motion setting.
+- **Black and white.** A monochrome palette with a light and a dark theme, so the only colours on the page are the red and green that mean worse and better.
+- **Motion with a purpose.** Numbers count up, the tab pill stretches to the tab you pick, the chart lens glides to the day you point at and the theme switch wipes from the button. All of it turns off with the system's reduced-motion setting.
 
 ## What I would change
 
@@ -121,12 +121,11 @@ Next on the list:
 
 **UI**
 - Add component tests with Testing Library for the filters, the URL state and the alert card. The page has no automated tests yet, only browser checks.
-- Ship a light theme. The Linear spec is dark only, but an ops page is often read in daylight.
 - Let the alert say when the problem started. For search, the climb begins around Oct 21.
 - Keyboard shortcuts for the filters, and a screen reader pass on the charts.
 
 **Optimization**
-- Load the chart and calendar on demand. The JavaScript bundle is 858 KB, 267 KB gzipped.
+- Load the Services and Data fixes views on demand. The JavaScript bundle is 452 KB, 143 KB gzipped.
 - Precompute every response at startup instead of on first request. There are only 4,185 possible queries, and this removes the slow first hit.
 - Validate data when it arrives, so a bad row is rejected at the source instead of cleaned at startup.
 
@@ -141,7 +140,7 @@ The brief, the stretches and the checks above are done. This went well past the 
 ├── server/
 │   ├── src/                  dataset, summary, app, types, and their tests
 │   └── bench/                micro benchmark and load test script
-├── web/src/dashboard/        the page and its components
+├── web/src/app/              the page, its views and charts
 ├── postman/                  API contract tests
 └── docs/                     backend spec and benchmark results
 ```
