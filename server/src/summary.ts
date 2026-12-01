@@ -215,6 +215,7 @@ export function summarize({
   ).flat()
 
   return {
+    dataRange: { from: model.firstDate, to: model.lastDate },
     range: { from, to },
     previousRange:
       previousFrom < 0
