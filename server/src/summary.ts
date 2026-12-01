@@ -1,5 +1,15 @@
-import { dayIndex, type Dataset } from './dataset.ts'
-import type { Alert, DataIssue, Kpis, ServiceRef, UsageRow } from './types.ts'
+import { addDays, dayIndex, type Dataset } from './dataset.ts'
+import type {
+  Alert,
+  Comparison,
+  DashboardResponse,
+  DataIssue,
+  Kpis,
+  ServiceRef,
+  ServiceStatus,
+  ServiceSummary,
+  UsageRow,
+} from './types.ts'
 
 type Totals = {
   requests: number
@@ -8,8 +18,6 @@ type Totals = {
   p95Weighted: number
   p95Requests: number
 }
-
-export type Comparison = { current: Kpis; previous: Kpis | null }
 
 export type Model = {
   firstDate: string
@@ -33,6 +41,8 @@ type Threshold = {
 const ALL_SERVICES = 'all'
 
 const ALERT_WINDOW_DAYS = 7
+
+const STATUS_RANK: Record<ServiceStatus, number> = { degrading: 0, ok: 1 }
 
 const THRESHOLDS: readonly Threshold[] = [
   {
@@ -171,4 +181,50 @@ export function compareRange({
     from: dayIndex({ date: from, firstDate: model.firstDate }),
     to: dayIndex({ date: to, firstDate: model.firstDate }),
   })
+}
+
+export function summarize({
+  model,
+  service,
+  from,
+  to,
+}: {
+  model: Model
+  service?: string
+  from: string
+  to: string
+}): DashboardResponse {
+  const fromDay = dayIndex({ date: from, firstDate: model.firstDate })
+  const toDay = dayIndex({ date: to, firstDate: model.firstDate })
+  const previousFrom = fromDay - (toDay - fromDay + 1)
+  const selected = model.services.filter((ref) => service === undefined || ref.service === service)
+  const degrading = new Set(model.alerts.map((alert) => alert.service))
+
+  const byService = selected
+    .map(
+      (ref): ServiceSummary => ({
+        ...ref,
+        ...compareRange({ model, service: ref.service, from, to }),
+        status: degrading.has(ref.service) ? 'degrading' : 'ok',
+      }),
+    )
+    .toSorted((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || b.current.errorRate - a.current.errorRate)
+
+  const rows = Array.from({ length: toDay - fromDay + 1 }, (_, offset) =>
+    selected.flatMap((ref) => model.rowsByService.get(ref.service)?.[fromDay + offset] ?? []),
+  ).flat()
+
+  return {
+    range: { from, to },
+    previousRange:
+      previousFrom < 0
+        ? null
+        : { from: addDays({ date: model.firstDate, days: previousFrom }), to: addDays({ date: from, days: -1 }) },
+    services: model.services,
+    kpis: compareRange({ model, service, from, to }),
+    byService,
+    rows,
+    alerts: model.alerts,
+    issues: model.issues,
+  }
 }

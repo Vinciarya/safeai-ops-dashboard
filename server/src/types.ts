@@ -40,3 +40,28 @@ export type Alert = ServiceRef & {
   current: Kpis
   previous: Kpis
 }
+
+export type Comparison = {
+  current: Kpis
+  previous: Kpis | null
+}
+
+export type ServiceStatus = 'degrading' | 'ok'
+
+export type ServiceSummary = ServiceRef & Comparison & { status: ServiceStatus }
+
+export type DateRange = {
+  from: string
+  to: string
+}
+
+export type DashboardResponse = {
+  range: DateRange
+  previousRange: DateRange | null
+  services: ServiceRef[]
+  kpis: Comparison
+  byService: ServiceSummary[]
+  rows: UsageRow[]
+  alerts: Alert[]
+  issues: DataIssue[]
+}

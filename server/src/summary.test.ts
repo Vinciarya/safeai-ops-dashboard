@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { loadDataset } from './dataset.ts'
-import { buildModel, compareRange } from './summary.ts'
+import { buildModel, compareRange, summarize } from './summary.ts'
 import type { Kpis } from './types.ts'
 
 const json: unknown = JSON.parse(readFileSync(new URL('../../data/service-usage.json', import.meta.url), 'utf8'))
@@ -70,6 +70,13 @@ describe('alerts', () => {
     expect(model.alerts.map(({ service, region, reasons }) => ({ service, region, reasons }))).toEqual([
       { service: 'search', region: 'ap-southeast-1', reasons: ['error rate 0.84% to 2.70%', 'avg p95 336 ms to 1105 ms'] },
     ])
+  })
+
+  it('stays the same when the user selects a narrow date range', () => {
+    const narrow = summarize({ model, from: '2026-10-02', to: '2026-10-02' })
+    expect(narrow.alerts).toEqual(model.alerts)
+    expect(narrow.byService.find((summary) => summary.service === 'search')?.status).toBe('degrading')
+    expect(narrow.byService.filter((summary) => summary.status === 'ok')).toHaveLength(7)
   })
 
   it('keeps every other service between 0.90 and 1.05 of its previous week', () => {
