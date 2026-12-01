@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 import { Change } from './Change'
 import { formatCount, formatDollars, formatMs, formatPercent, rowValue } from './metrics'
+import { SubtleNumber } from './motion/SubtleNumber'
 import { Sparkline } from './Sparkline'
 
 function Status({ status }: { status: ServiceSummary['status'] }) {
@@ -73,7 +74,7 @@ export function ServicesTable({
               key={s.service}
               tabIndex={0}
               aria-selected={focused === s.service}
-              className={cn('h-16 cursor-pointer', focused === s.service && 'bg-muted/60')}
+              className={cn('motion-row h-16 cursor-pointer', focused === s.service && 'bg-muted/60')}
               onClick={() => onPick(s.service)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -89,16 +90,20 @@ export function ServicesTable({
               <TableCell>
                 <Status status={s.status} />
               </TableCell>
-              <TableCell className="hidden text-right tabular-nums md:table-cell">{formatCount(s.current.requests)}</TableCell>
+              <TableCell className="hidden text-right tabular-nums md:table-cell"><SubtleNumber value={s.current.requests} text={formatCount(s.current.requests)} /></TableCell>
               <TableCell className="text-right">
-                <p className="tabular-nums">{formatPercent(s.current.errorRate)}</p>
+                <p className="tabular-nums">
+                  <SubtleNumber value={s.current.errorRate} text={formatPercent(s.current.errorRate)} />
+                </p>
                 <Change metric="errorRate" now={s.current.errorRate} before={s.previous?.errorRate ?? null} />
               </TableCell>
               <TableCell className="hidden text-right sm:table-cell">
-                <p className="tabular-nums">{s.current.p95Ms === null ? 'n/a' : formatMs(s.current.p95Ms)}</p>
+                <p className="tabular-nums">
+                  {s.current.p95Ms === null ? 'n/a' : <SubtleNumber value={s.current.p95Ms} text={formatMs(s.current.p95Ms)} />}
+                </p>
                 <Change metric="p95Ms" now={s.current.p95Ms} before={s.previous?.p95Ms ?? null} />
               </TableCell>
-              <TableCell className="hidden text-right tabular-nums lg:table-cell">{formatDollars(s.current.costUsd)}</TableCell>
+              <TableCell className="hidden text-right tabular-nums lg:table-cell"><SubtleNumber value={s.current.costUsd} text={formatDollars(s.current.costUsd)} /></TableCell>
               <TableCell className="hidden pr-5 lg:table-cell">
                 <Sparkline
                   values={rows.filter((row) => row.service === s.service).map((row) => rowValue('errorRate', row))}

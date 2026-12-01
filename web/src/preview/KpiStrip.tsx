@@ -1,6 +1,7 @@
 import type { Comparison, UsageRow } from '../../../server/src/types.ts'
 import { Change } from './Change'
 import { dailyKpis, METRIC_KEYS, METRICS } from './metrics'
+import { SubtleNumber } from './motion/SubtleNumber'
 import { Sparkline } from './Sparkline'
 
 export function KpiStrip({ kpis, rows }: { kpis: Comparison; rows: UsageRow[] }) {
@@ -18,7 +19,9 @@ export function KpiStrip({ kpis, rows }: { kpis: Comparison; rows: UsageRow[] })
           <div key={key} className="bg-card flex flex-col gap-3 p-5">
             <p className="text-muted-foreground text-sm">{metric.label}</p>
             <div className="flex items-end justify-between gap-3">
-              <p className="text-3xl font-semibold tracking-tight tabular-nums">{now === null ? 'n/a' : metric.format(now)}</p>
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                {now === null ? 'n/a' : <SubtleNumber value={now} text={metric.format(now)} />}
+              </p>
               <Sparkline values={days.map((day) => day.kpis[key])} label={`${metric.label} per day`} />
             </div>
             <Change metric={key} now={now} before={before} />

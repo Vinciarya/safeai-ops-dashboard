@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 import type { UsageRow } from '../../../server/src/types.ts'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { METRIC_KEYS, METRICS, rowValue, shortDate, type MetricKey } from './metrics'
+import { SlidingTabs } from './motion/SlidingTabs'
 
-function isMetricKey(value: unknown): value is MetricKey {
-  return METRIC_KEYS.some((key) => key === value)
-}
+const METRIC_TABS = METRIC_KEYS.map((key) => ({ value: key, label: METRICS[key].label.replace('Avg daily ', '') }))
+
+const CHART_MOTION: { duration: number; easing: 'ease-out' } = { duration: 250, easing: 'ease-out' }
+
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function TrendPanel({ rows, degrading }: { rows: UsageRow[]; degrading: Set<string> }) {
   const [metric, setMetric] = useState<MetricKey>('errorRate')
@@ -53,15 +55,7 @@ export function TrendPanel({ rows, degrading }: { rows: UsageRow[]; degrading: S
             </p>
           )}
         </div>
-        <Tabs value={metric} onValueChange={(value) => isMetricKey(value) && setMetric(value)}>
-          <TabsList>
-            {METRIC_KEYS.map((key) => (
-              <TabsTrigger key={key} value={key}>
-                {METRICS[key].label.replace('Avg daily ', '')}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <SlidingTabs label="Metric" items={METRIC_TABS} value={metric} onChange={setMetric} />
       </header>
       <div className="px-2 pt-4 pb-2 sm:px-4">
         <ChartContainer config={config} className="aspect-auto h-72 w-full">
@@ -91,7 +85,9 @@ export function TrendPanel({ rows, degrading }: { rows: UsageRow[]; degrading: S
                 strokeWidth={emphasized(service) ? 2.5 : 1.25}
                 dot={single ? { r: 3 } : false}
                 activeDot={{ r: 4 }}
-                isAnimationActive={false}
+                isAnimationActive={!reducedMotion()}
+                animationDuration={CHART_MOTION.duration}
+                animationEasing={CHART_MOTION.easing}
               />
             ))}
           </LineChart>

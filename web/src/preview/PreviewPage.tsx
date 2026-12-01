@@ -6,21 +6,25 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 import { AttentionPanel } from './AttentionPanel'
 import { DataQuality } from './DataQuality'
 import { KpiStrip } from './KpiStrip'
 import { addDays, shortDate } from './metrics'
+import { SlidingTabs } from './motion/SlidingTabs'
+import { TextSwap } from './motion/TextSwap'
 import { ServicesTable } from './ServicesTable'
 import { TrendPanel } from './TrendPanel'
 import { toSearch, useDashboard, type DashboardQuery } from './useDashboard'
 
 const ALL = 'all'
 
-const PRESETS = [
-  { days: 7, label: '7 days' },
-  { days: 14, label: '14 days' },
-  { days: 30, label: '30 days' },
+type Preset = '7' | '14' | '30'
+
+const PRESETS: { value: Preset; label: string; days: number }[] = [
+  { value: '7', label: '7 days', days: 7 },
+  { value: '14', label: '14 days', days: 14 },
+  { value: '30', label: '30 days', days: 30 },
 ]
 
 function readQuery(): DashboardQuery {
@@ -36,6 +40,12 @@ function spanDays(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1
 }
 
+function periodText(data: DashboardResponse): string {
+  const current = `${shortDate(data.range.from)} to ${shortDate(data.range.to)}`
+  if (!data.previousRange) return `${current}, no earlier period to compare`
+  return `${current}, compared with ${shortDate(data.previousRange.from)} to ${shortDate(data.previousRange.to)}`
+}
+
 function Filters({
   query,
   data,
@@ -47,26 +57,22 @@ function Filters({
   update: (patch: DashboardQuery) => void
   reset: () => void
 }) {
-  const to = data?.range.to
-  const activePreset = data ? PRESETS.find((p) => p.days === spanDays(data.range.from, data.range.to))?.days : undefined
+  const to = query.to ?? data?.range.to
+  const from = query.from ?? data?.range.from
+  const active = from && to ? PRESETS.find((p) => p.days === spanDays(from, to))?.value : undefined
   const filtered = query.service !== undefined || query.from !== undefined || query.to !== undefined
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Tabs
-        value={activePreset === undefined ? 'custom' : String(activePreset)}
-        onValueChange={(value) => {
-          const preset = PRESETS.find((p) => String(p.days) === value)
+      <SlidingTabs
+        label="Period"
+        items={PRESETS}
+        value={active}
+        disabled={!to}
+        onChange={(value) => {
+          const preset = PRESETS.find((p) => p.value === value)
           if (preset && to) update({ from: addDays(to, 1 - preset.days), to })
         }}
-      >
-        <TabsList className="h-11 sm:h-9">
-          {PRESETS.map((preset) => (
-            <TabsTrigger key={preset.days} value={String(preset.days)} disabled={!to}>
-              {preset.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      />
       <Input
         type="date"
         aria-label="From date"
@@ -100,7 +106,7 @@ function Filters({
         </SelectContent>
       </Select>
       {filtered && (
-        <Button variant="ghost" className="h-11 sm:h-9" onClick={reset}>
+        <Button variant="ghost" className="motion-press h-11 sm:h-9" onClick={reset}>
           <X aria-hidden />
           Reset
         </Button>
@@ -109,9 +115,9 @@ function Filters({
   )
 }
 
-function LoadingState() {
+function SkeletonLayout() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+    <div className="space-y-6">
       <Skeleton className="h-36 w-full rounded-xl" />
       <Skeleton className="h-32 w-full rounded-xl" />
       <div className="grid gap-6 lg:grid-cols-3">
@@ -149,7 +155,8 @@ function Dashboard({
 
 export default function PreviewPage() {
   const [query, setQuery] = useState<DashboardQuery>(readQuery)
-  const state = useDashboard(query)
+  const { state, lastData } = useDashboard(query)
+  const [revealed, setRevealed] = useState(false)
 
   useEffect(() => {
     window.history.replaceState(null, '', `${window.location.pathname}${toSearch(query)}`)
@@ -163,7 +170,23 @@ export default function PreviewPage() {
     return () => dark.removeEventListener('change', apply)
   }, [])
 
-  const data = state.kind === 'ready' ? state.data : null
+  const [skeletonGone, setSkeletonGone] = useState(false)
+
+  useEffect(() => {
+    if (!lastData || revealed) return
+    const frame = requestAnimationFrame(() => setRevealed(true))
+    return () => cancelAnimationFrame(frame)
+  }, [lastData, revealed])
+
+  useEffect(() => {
+    if (!revealed || skeletonGone) return
+    const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reveal-dur')) || 400
+    const timer = window.setTimeout(() => setSkeletonGone(true), ms)
+    return () => window.clearTimeout(timer)
+  }, [revealed, skeletonGone])
+
+  const data = state.kind === 'ready' ? state.data : lastData
+  const refreshing = state.kind === 'loading' && lastData !== null
   const update = (patch: DashboardQuery) => setQuery((q) => ({ ...q, ...patch }))
 
   return (
@@ -178,19 +201,16 @@ export default function PreviewPage() {
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{query.service ?? 'All services'}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              <TextSwap text={query.service ?? 'All services'} />
+            </h1>
             <p className="text-muted-foreground mt-1 text-base">
-              {data
-                ? `${shortDate(data.range.from)} to ${shortDate(data.range.to)}${
-                    data.previousRange ? `, compared with ${shortDate(data.previousRange.from)} to ${shortDate(data.previousRange.to)}` : ''
-                  }`
-                : 'Loading the selected period'}
+              <TextSwap text={data ? periodText(data) : 'Loading the selected period'} />
             </p>
           </div>
           <Filters query={query} data={data} update={update} reset={() => setQuery({})} />
         </div>
 
-        {state.kind === 'loading' && <LoadingState />}
         {state.kind === 'invalid' && (
           <Alert variant="destructive">
             <AlertTitle>These filters do not work together</AlertTitle>
@@ -205,7 +225,20 @@ export default function PreviewPage() {
             <AlertDescription>{state.message}. Check that the API is running, then reload.</AlertDescription>
           </Alert>
         )}
-        {data && <Dashboard data={data} focused={query.service} onFocus={(service) => update({ service })} />}
+
+        <div className={cn('t-skel', revealed && 'is-revealed')} aria-busy={state.kind === 'loading'}>
+          {data && !skeletonGone && (
+            <div className="t-skel-skeleton" aria-hidden="true">
+              <SkeletonLayout />
+            </div>
+          )}
+          {data && state.kind !== 'invalid' && (
+            <div className={cn('t-skel-content is-in-flow', refreshing ? 'is-refreshing' : 'is-settled')}>
+              <Dashboard data={data} focused={query.service} onFocus={(service) => update({ service })} />
+            </div>
+          )}
+          {!data && state.kind === 'loading' && <SkeletonLayout />}
+        </div>
       </main>
     </div>
   )

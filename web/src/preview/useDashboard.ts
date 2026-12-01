@@ -37,13 +37,20 @@ export function toSearch(query: DashboardQuery): string {
   return search ? `?${search}` : ''
 }
 
-export function useDashboard(query: DashboardQuery): DashboardState {
+type Settled = { search: string; state: DashboardState; lastData: DashboardResponse | null }
+
+export function useDashboard(query: DashboardQuery): { state: DashboardState; lastData: DashboardResponse | null } {
   const search = toSearch(query)
-  const [settled, setSettled] = useState<{ search: string; state: DashboardState } | null>(null)
+  const [settled, setSettled] = useState<Settled | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    const settle = (state: DashboardState) => setSettled({ search, state })
+    const settle = (state: DashboardState) =>
+      setSettled((previous) => ({
+        search,
+        state,
+        lastData: state.kind === 'ready' ? state.data : (previous?.lastData ?? null),
+      }))
     fetch(`/api/dashboard${search}`, { signal: controller.signal })
       .then(async (res) => {
         const body: unknown = await res.json()
@@ -58,5 +65,8 @@ export function useDashboard(query: DashboardQuery): DashboardState {
     return () => controller.abort()
   }, [search])
 
-  return settled?.search === search ? settled.state : { kind: 'loading' }
+  return {
+    state: settled?.search === search ? settled.state : { kind: 'loading' },
+    lastData: settled?.lastData ?? null,
+  }
 }

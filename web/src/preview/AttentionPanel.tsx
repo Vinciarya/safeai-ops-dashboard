@@ -87,7 +87,7 @@ export function AttentionPanel({
                 </div>
               )}
               {focused !== alert.service && (
-                <Button variant="outline" className="h-11 md:h-9" onClick={() => onFocus(alert.service)}>
+                <Button variant="outline" className="motion-nudge motion-press h-11 md:h-9" onClick={() => onFocus(alert.service)}>
                   Show only {alert.service}
                   <ArrowRight aria-hidden />
                 </Button>
