@@ -1,15 +1,35 @@
 import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { brotliCompressSync, constants } from 'node:zlib'
 import { z } from 'zod'
 import { addDays } from './dataset.ts'
 import { summarize, type Model } from './summary.ts'
 
+type Encoded = { bytes: Buffer; etag: string }
+
+type CachedBody = { identity: Encoded; brotli: Encoded }
+
 const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist')
 
 const DEFAULT_RANGE_DAYS = 7
+
+const CACHE_CONTROL = 'public, max-age=60'
+
+function withEtag(bytes: Buffer): Encoded {
+  return { bytes, etag: `"${createHash('sha256').update(bytes).digest('base64url')}"` }
+}
+
+function encodeBody(value: unknown): CachedBody {
+  const identity = Buffer.from(JSON.stringify(value))
+  return {
+    identity: withEtag(identity),
+    brotli: withEtag(brotliCompressSync(identity, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } })),
+  }
+}
 
 function dashboardQuerySchema(model: Model) {
   const { firstDate, lastDate } = model
@@ -41,6 +61,7 @@ const handleError: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
 export function createApp(model: Model) {
   const app = express()
   const querySchema = dashboardQuerySchema(model)
+  const bodies = new Map<string, CachedBody>()
 
   app.disable('x-powered-by')
   app.use(helmet())
@@ -58,7 +79,20 @@ export function createApp(model: Model) {
       })
       return
     }
-    res.json(summarize({ model, ...query.data }))
+    const { service, from, to } = query.data
+    const key = `${service ?? ''}|${from}|${to}`
+    let body = bodies.get(key)
+    if (!body) {
+      body = encodeBody(summarize({ model, service, from, to }))
+      bodies.set(key, body)
+    }
+
+    const brotli = req.acceptsEncodings('br', 'identity') === 'br'
+    const encoded = brotli ? body.brotli : body.identity
+    res.set({ 'Cache-Control': CACHE_CONTROL, ETag: encoded.etag, Vary: 'Accept-Encoding' })
+    res.type('json')
+    if (brotli) res.set('Content-Encoding', 'br')
+    res.send(encoded.bytes)
   })
 
   app.use('/api', (_req, res) => {

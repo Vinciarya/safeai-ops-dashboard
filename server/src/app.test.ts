@@ -78,6 +78,47 @@ describe('GET /api/dashboard', () => {
   })
 })
 
+describe('GET /api/dashboard caching', () => {
+  it('lets browsers reuse the response for 60 seconds', async () => {
+    const res = await request(app).get('/api/dashboard')
+    expect(res.headers['cache-control']).toBe('public, max-age=60')
+    expect(res.headers['vary']).toBe('Accept-Encoding')
+  })
+
+  it('answers a matching If-None-Match with 304 and no body', async () => {
+    const first = await request(app).get('/api/dashboard').set('Accept-Encoding', 'identity')
+    const again = await request(app)
+      .get('/api/dashboard')
+      .set('Accept-Encoding', 'identity')
+      .set('If-None-Match', first.headers['etag'] ?? '')
+    expect(again.status).toBe(304)
+    expect(again.text).toBe('')
+  })
+
+  it('sends brotli to clients that accept it, decoding to the same JSON', async () => {
+    const plain = await request(app).get('/api/dashboard').set('Accept-Encoding', 'identity')
+    const compressed = await request(app).get('/api/dashboard').set('Accept-Encoding', 'br')
+    expect(compressed.headers['content-encoding']).toBe('br')
+    expect(compressed.headers['etag']).not.toBe(plain.headers['etag'])
+    expect(compressed.body).toEqual(plain.body)
+    expect(Number(compressed.headers['content-length'])).toBeLessThan(plain.text.length / 3)
+  })
+
+  it('gives the default range and the same explicit range one ETag', async () => {
+    const implicit = await request(app).get('/api/dashboard').set('Accept-Encoding', 'identity')
+    const explicit = await request(app)
+      .get('/api/dashboard?from=2026-10-24&to=2026-10-30')
+      .set('Accept-Encoding', 'identity')
+    expect(explicit.headers['etag']).toBe(implicit.headers['etag'])
+  })
+
+  it('gives different queries different ETags', async () => {
+    const all = await request(app).get('/api/dashboard').set('Accept-Encoding', 'identity')
+    const search = await request(app).get('/api/dashboard?service=search').set('Accept-Encoding', 'identity')
+    expect(search.headers['etag']).not.toBe(all.headers['etag'])
+  })
+})
+
 describe('errors', () => {
   it('returns 404 JSON for an unknown /api path', async () => {
     const res = await request(app).get('/api/x')
