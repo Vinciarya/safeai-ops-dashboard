@@ -7,7 +7,7 @@
     "build": "pnpm --filter web build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm --filter web lint"
+    "lint": "pnpm -r lint"
   },
   "type": "module",
   "private": true,

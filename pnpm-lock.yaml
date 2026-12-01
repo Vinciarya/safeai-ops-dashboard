@@ -36,6 +36,9 @@ importers:
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1
+      oxlint:
+        specifier: ^1.96.0
+        version: 1.96.0
       supertest:
         specifier: ^7.3.2
         version: 7.3.2(supports-color@10.2.2)

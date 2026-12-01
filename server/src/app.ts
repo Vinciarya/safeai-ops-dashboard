@@ -65,11 +65,11 @@ export function createApp(model: Model) {
     res.status(404).json({ error: 'Not found' })
   })
 
-  app.use(handleError)
-
   if (fs.existsSync(webDist)) {
     app.use(express.static(webDist))
   }
+
+  app.use(handleError)
 
   return app
 }
