@@ -153,7 +153,7 @@ function Spark({ values }: { values: number[] }) {
   const lo = Math.min(...values) * 0.95
   const hi = Math.max(...values)
   const span = hi - lo || 1
-  const xy = values.map((v, i) => [4 + (i * 76) / (values.length - 1), 34 - ((v - lo) / span) * 28] as const)
+  const xy: [number, number][] = values.map((v, i) => [4 + (i * 76) / (values.length - 1), 34 - ((v - lo) / span) * 28])
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
   const end = xy[xy.length - 1] ?? [80, 20]
   return (
