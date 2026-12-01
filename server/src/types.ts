@@ -26,3 +26,17 @@ export type DataIssue = {
   service: string
   detail: string
 }
+
+export type Kpis = {
+  requests: number
+  errors: number
+  errorRate: number
+  p95Ms: number | null
+  costUsd: number
+}
+
+export type Alert = ServiceRef & {
+  reasons: string[]
+  current: Kpis
+  previous: Kpis
+}
