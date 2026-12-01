@@ -143,7 +143,7 @@ function Dashboard({
   )
 }
 
-export default function PreviewPage() {
+export default function DashboardPage() {
   const [query, setQuery] = useState<DashboardQuery>(readQuery)
   const { state, lastData } = useDashboard(query)
   const [revealed, setRevealed] = useState(false)
@@ -179,7 +179,9 @@ export default function PreviewPage() {
             <Activity className="text-primary-foreground size-3.5" />
           </span>
           <span className="text-sm font-medium tracking-[-0.1px]">Ops overview</span>
-          <span className="text-muted-foreground ml-auto text-xs">Preview build</span>
+          {data && (
+            <span className="text-muted-foreground ml-auto text-xs tabular-nums">Data through {shortDate(data.dataRange.to)}</span>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
