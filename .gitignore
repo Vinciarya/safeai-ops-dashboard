@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+.vite/
+
+# Tests
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Caches
+.cache/
+.eslintcache
+.oxlintcache
+.turbo/
+
+# Local AI-tool and editor settings
+.claude/
+.codex/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

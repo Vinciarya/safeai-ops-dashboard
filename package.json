@@ -1,0 +1,19 @@
+{
+  "name": "safeai-ops-dashboard",
+  "version": "0.0.0",
+  "scripts": {
+    "start": "pnpm install && pnpm build && pnpm --filter server start",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter server dev\" \"pnpm --filter web dev\"",
+    "build": "pnpm --filter web build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter web lint"
+  },
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "devDependencies": {
+    "@openai/codex": "^0.172.0",
+    "concurrently": "^10.0.7"
+  }
+}
