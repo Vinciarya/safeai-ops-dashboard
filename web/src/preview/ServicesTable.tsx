@@ -11,11 +11,8 @@ import { Sparkline } from './Sparkline'
 
 function Status({ status }: { status: ServiceSummary['status'] }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm">
-      <span
-        className={cn('size-2 rounded-full', status === 'degrading' ? 'bg-destructive' : 'bg-emerald-500')}
-        aria-hidden
-      />
+    <span className="bg-surface-2 text-ink-muted inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs">
+      <span className={cn('size-1.5 rounded-full', status === 'degrading' ? 'bg-destructive' : 'bg-success')} aria-hidden />
       {status === 'degrading' ? 'Degrading' : 'Healthy'}
     </span>
   )
@@ -37,7 +34,7 @@ export function ServicesTable({
   const shown = services.filter((s) => `${s.service} ${s.region}`.toLowerCase().includes(needle))
 
   return (
-    <section className="bg-card rounded-xl border" aria-labelledby="services-heading">
+    <section className="bg-card rounded-card border" aria-labelledby="services-heading">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <h2 id="services-heading" className="text-base font-semibold">
@@ -58,7 +55,7 @@ export function ServicesTable({
       </header>
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
+          <TableRow className="text-ink-tertiary hover:bg-transparent [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
             <TableHead className="pl-5">Service</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="hidden text-right md:table-cell">Requests</TableHead>

@@ -35,8 +35,8 @@ export function AttentionPanel({
 }) {
   if (alerts.length === 0) {
     return (
-      <section className="bg-card flex items-center gap-3 rounded-xl border px-5 py-4">
-        <CheckCircle2 className="size-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+      <section className="bg-card flex items-center gap-3 rounded-card border px-5 py-4">
+        <CheckCircle2 className="text-success size-5" aria-hidden />
         <p className="text-base">All 8 services are within their normal range for the last 7 days.</p>
       </section>
     )
@@ -51,7 +51,7 @@ export function AttentionPanel({
         return (
           <article
             key={alert.service}
-            className="bg-card border-destructive/30 grid gap-5 rounded-xl border border-l-4 border-l-destructive p-5 md:grid-cols-[1fr_auto]"
+            className="bg-card border-destructive/30 grid gap-5 rounded-card border border-l-4 border-l-destructive p-5 md:grid-cols-[1fr_auto]"
           >
             <div className="space-y-4">
               <div className="flex items-start gap-3">
@@ -87,7 +87,7 @@ export function AttentionPanel({
                 </div>
               )}
               {focused !== alert.service && (
-                <Button variant="outline" className="motion-nudge motion-press h-11 md:h-9" onClick={() => onFocus(alert.service)}>
+                <Button className="motion-nudge motion-press hover:bg-primary-hover h-11 md:h-9" onClick={() => onFocus(alert.service)}>
                   Show only {alert.service}
                   <ArrowRight aria-hidden />
                 </Button>

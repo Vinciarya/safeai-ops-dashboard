@@ -34,7 +34,7 @@ export function TrendPanel({ rows, degrading }: { rows: UsageRow[]; degrading: S
   const shown = [...degrading].filter((s) => services.includes(s))
 
   return (
-    <section className="bg-card rounded-xl border" aria-labelledby="trend-heading">
+    <section className="bg-card rounded-card border" aria-labelledby="trend-heading">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <h2 id="trend-heading" className="text-base font-semibold">

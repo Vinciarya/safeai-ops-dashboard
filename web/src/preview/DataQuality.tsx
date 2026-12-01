@@ -15,7 +15,7 @@ const ISSUE_COPY: Record<IssueKind, { title: string; icon: LucideIcon }> = {
 
 export function DataQuality({ issues }: { issues: DataIssue[] }) {
   return (
-    <section className="bg-card rounded-xl border" aria-labelledby="quality-heading">
+    <section className="bg-card rounded-card border" aria-labelledby="quality-heading">
       <header className="border-b px-5 py-4">
         <h2 id="quality-heading" className="text-base font-semibold">
           Data fixes

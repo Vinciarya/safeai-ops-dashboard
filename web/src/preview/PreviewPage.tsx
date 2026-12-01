@@ -3,11 +3,11 @@ import { useEffect, useMemo, useState } from 'react'
 import type { DashboardResponse } from '../../../server/src/types.ts'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { AttentionPanel } from './AttentionPanel'
+import { DateRangePicker } from './DateRangePicker'
 import { DataQuality } from './DataQuality'
 import { KpiStrip } from './KpiStrip'
 import { addDays, shortDate } from './metrics'
@@ -73,20 +73,10 @@ function Filters({
           if (preset && to) update({ from: addDays(to, 1 - preset.days), to })
         }}
       />
-      <Input
-        type="date"
-        aria-label="From date"
-        className="h-11 w-[9.5rem] sm:h-9"
-        value={query.from ?? data?.range.from ?? ''}
-        onChange={(event) => update({ from: event.target.value || undefined })}
-      />
-      <span className="text-muted-foreground text-sm">to</span>
-      <Input
-        type="date"
-        aria-label="To date"
-        className="h-11 w-[9.5rem] sm:h-9"
-        value={query.to ?? data?.range.to ?? ''}
-        onChange={(event) => update({ to: event.target.value || undefined })}
+      <DateRangePicker
+        range={from && to ? { from, to } : null}
+        bounds={data?.dataRange ?? null}
+        onChange={(range) => update(range)}
       />
       <Select
         items={[{ value: ALL, label: 'All services' }, ...(data?.services ?? []).map((ref) => ({ value: ref.service, label: ref.service }))]}
@@ -118,11 +108,11 @@ function Filters({
 function SkeletonLayout() {
   return (
     <div className="space-y-6">
-      <Skeleton className="h-36 w-full rounded-xl" />
-      <Skeleton className="h-32 w-full rounded-xl" />
+      <Skeleton className="h-36 w-full rounded-card" />
+      <Skeleton className="h-32 w-full rounded-card" />
       <div className="grid gap-6 lg:grid-cols-3">
-        <Skeleton className="h-96 rounded-xl lg:col-span-2" />
-        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-96 rounded-card lg:col-span-2" />
+        <Skeleton className="h-96 rounded-card" />
       </div>
     </div>
   )
@@ -162,14 +152,6 @@ export default function PreviewPage() {
     window.history.replaceState(null, '', `${window.location.pathname}${toSearch(query)}`)
   }, [query])
 
-  useEffect(() => {
-    const dark = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => document.documentElement.classList.toggle('dark', dark.matches)
-    apply()
-    dark.addEventListener('change', apply)
-    return () => dark.removeEventListener('change', apply)
-  }, [])
-
   const [skeletonGone, setSkeletonGone] = useState(false)
 
   useEffect(() => {
@@ -191,20 +173,22 @@ export default function PreviewPage() {
 
   return (
     <div className="bg-background min-h-svh">
-      <header className="bg-background/90 sticky top-0 z-10 border-b backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3 sm:px-6">
-          <Activity className="size-5" aria-hidden />
-          <span className="text-sm font-semibold">Ops overview</span>
+      <header className="bg-background/80 sticky top-0 z-10 border-b backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2.5 px-4 sm:px-6">
+          <span className="bg-primary grid size-6 place-items-center rounded-md" aria-hidden>
+            <Activity className="text-primary-foreground size-3.5" />
+          </span>
+          <span className="text-sm font-medium tracking-[-0.1px]">Ops overview</span>
           <span className="text-muted-foreground ml-auto text-xs">Preview build</span>
         </div>
       </header>
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
+            <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.6px]">
               <TextSwap text={query.service ?? 'All services'} />
             </h1>
-            <p className="text-muted-foreground mt-1 text-base">
+            <p className="text-muted-foreground mt-1 text-sm">
               <TextSwap text={data ? periodText(data) : 'Loading the selected period'} />
             </p>
           </div>

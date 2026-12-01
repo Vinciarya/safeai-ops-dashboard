@@ -4,7 +4,7 @@ import { compare, type MetricKey, type Verdict } from './metrics'
 
 const TONE: Record<Verdict, string> = {
   worse: 'text-destructive',
-  better: 'text-emerald-600 dark:text-emerald-400',
+  better: 'text-success',
   flat: 'text-muted-foreground',
   none: 'text-muted-foreground',
 }
