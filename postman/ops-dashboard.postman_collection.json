@@ -1,0 +1,173 @@
+{
+  "info": {
+    "name": "Ops Dashboard API",
+    "description": "Contract tests for GET /api/dashboard and GET /api/health. Run against a local server started with pnpm start.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('responds within 200 ms', () => pm.expect(pm.response.responseTime).to.be.below(200));",
+          "pm.test('never leaks a stack trace', () => pm.expect(pm.response.text()).to.not.match(/\\bat .+\\(.+:\\d+:\\d+\\)|\"stack\"/));",
+          "pm.test('hides x-powered-by', () => pm.expect(pm.response.headers.has('X-Powered-By')).to.be.false);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 ok', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.eql({ status: 'ok' }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard default range",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('defaults to the last 7 days', () => { pm.expect(body.range).to.eql({ from: '2026-10-24', to: '2026-10-30' }); pm.expect(body.previousRange).to.eql({ from: '2026-10-17', to: '2026-10-23' }); });",
+              "pm.test('lists 8 services', () => pm.expect(body.services).to.have.lengthOf(8));",
+              "pm.test('returns 56 rows, 8 services x 7 days', () => pm.expect(body.rows).to.have.lengthOf(56));",
+              "pm.test('search is the only alert', () => { pm.expect(body.alerts.map(a => a.service)).to.eql(['search']); pm.expect(body.alerts[0].reasons.join(' ')).to.include('2.70%'); });",
+              "pm.test('search ranks first as degrading', () => { pm.expect(body.byService[0].service).to.eql('search'); pm.expect(body.byService[0].status).to.eql('degrading'); pm.expect(body.byService.filter(s => s.status === 'degrading')).to.have.lengthOf(1); });",
+              "pm.test('reports every data fix', () => { const kinds = body.issues.map(i => i.kind); ['relabeled','duplicate','negative_cost','unsorted'].forEach(k => pm.expect(kinds).to.include(k)); pm.expect(kinds.filter(k => k === 'missing_p95')).to.have.lengthOf(2); });",
+              "pm.test('sends nosniff header', () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard search full month",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard?service=search&from=2026-10-01&to=2026-10-30" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('no previous range before the data starts', () => pm.expect(body.previousRange).to.be.null);",
+              "pm.test('returns 30 search rows', () => { pm.expect(body.rows).to.have.lengthOf(30); pm.expect(body.rows.every(r => r.service === 'search')).to.be.true; });",
+              "pm.test('byService narrows to search', () => pm.expect(body.byService.map(s => s.service)).to.eql(['search']));",
+              "pm.test('alerts ignore the filter', () => pm.expect(body.alerts.map(a => a.service)).to.eql(['search']));",
+              "pm.test('negative cost is excluded, not subtracted', () => pm.expect(body.kpis.current.costUsd).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejects from after to",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard?from=2026-10-30&to=2026-10-01" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 naming to', () => { pm.response.to.have.status(400); const b = pm.response.json(); pm.expect(b.error).to.eql('Invalid query'); pm.expect(b.details[0].param).to.eql('to'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejects unknown service",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard?service=nope" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 naming service', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details[0].param).to.eql('service'); });",
+              "pm.test('does not echo the input', () => pm.expect(pm.response.text()).to.not.include('nope'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejects repeated service",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard?service=search&service=ledger" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 naming service', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details[0].param).to.eql('service'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejects date outside data",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard?from=2026-09-01" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 naming from', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details[0].param).to.eql('from'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejects impossible date",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/dashboard?to=2026-02-30" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 naming to', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().details[0].param).to.eql('to'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown API path",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/nope" },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 JSON', () => { pm.response.to.have.status(404); pm.expect(pm.response.json()).to.eql({ error: 'Not found' }); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
